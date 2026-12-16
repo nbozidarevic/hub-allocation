@@ -29,6 +29,22 @@ describe('useGeneticRun', () => {
     expect(result.current.snapshot.best?.hubs).toHaveLength(2)
   })
 
+  it('starts running immediately with autostart', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, true))
+    expect(result.current.snapshot.status).toBe('running')
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('done')
+    })
+  })
+
+  it('completes with automatic speed', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 'auto', true))
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('done')
+    })
+    expect(result.current.snapshot.generation).toBe(6)
+  })
+
   it('steps a single generation on demand', () => {
     const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10))
     act(() => {

@@ -67,24 +67,38 @@ export interface GeneticRun {
   pause: () => void
   stepOnce: () => void
   reset: () => void
-  setSpeed: (generationsPerTick: number) => void
 }
 
+export type RunSpeed = 'auto' | number
+
 /**
- * Runs a GeneticAlgorithm in animation-friendly chunks: `speed` generations
- * per timer tick. The engine is created once per mount, so callers reset the
- * run by remounting (via `key`) when the dataset, parameters, or seed change.
+ * Runs a GeneticAlgorithm in animation-friendly chunks. A numeric speed runs
+ * that many generations per timer tick; 'auto' measures milliseconds per
+ * generation and targets ~120ms of evolution per tick so heavy instances
+ * stay responsive without manual tuning. The engine is created once per
+ * mount, so callers reset the run by remounting (via `key`) when the
+ * dataset, parameters, or seed change.
  */
 export function useGeneticRun(
   dataset: Dataset,
   params: GaParams,
   seed: number,
-  initialSpeed: number,
+  speed: RunSpeed,
+  autostart = false,
 ): GeneticRun {
   const [engine, setEngine] = useState<Engine>(() => createEngine(dataset, params, seed))
-  const [snapshot, setSnapshot] = useState<RunSnapshot>(() => snapshotFrom(engine, 'ready', 0))
-  const [speed, setSpeedState] = useState(initialSpeed)
+  const [snapshot, setSnapshot] = useState<RunSnapshot>(() =>
+    snapshotFrom(engine, engine.ok && autostart ? 'running' : 'ready', 0),
+  )
   const elapsedRef = useRef(0)
+  const speedRef = useRef(10)
+  const modeRef = useRef<RunSpeed>(speed)
+  useEffect(() => {
+    modeRef.current = speed
+    if (typeof speed === 'number') {
+      speedRef.current = Math.max(1, Math.floor(speed))
+    }
+  }, [speed])
 
   // Timer driver: active only while running.
   useEffect(() => {
@@ -95,10 +109,15 @@ export function useGeneticRun(
     let timer: number | null = null
     const tick = () => {
       const t0 = performance.now()
-      for (let i = 0; i < speed && !ga.stopped; i++) {
+      let evolved = 0
+      for (; evolved < speedRef.current && !ga.stopped; evolved++) {
         ga.step()
       }
-      elapsedRef.current += performance.now() - t0
+      const dt = performance.now() - t0
+      if (modeRef.current === 'auto' && evolved > 0 && dt > 0) {
+        speedRef.current = Math.min(500, Math.max(1, Math.round((120 * evolved) / dt)))
+      }
+      elapsedRef.current += dt
       setSnapshot(snapshotFrom(engine, ga.stopped ? 'done' : 'running', elapsedRef.current))
       if (!ga.stopped) {
         timer = window.setTimeout(tick, 30)
@@ -110,7 +129,7 @@ export function useGeneticRun(
         window.clearTimeout(timer)
       }
     }
-  }, [snapshot.status, engine, speed])
+  }, [snapshot.status, engine])
 
   const run = () => {
     if (!engine.ok) {
@@ -147,9 +166,5 @@ export function useGeneticRun(
     setSnapshot(snapshotFrom(fresh, 'ready', 0))
   }
 
-  const setSpeed = (generationsPerTick: number) => {
-    setSpeedState(Math.max(1, Math.floor(generationsPerTick)))
-  }
-
-  return { snapshot, run, pause, stepOnce, reset, setSpeed }
+  return { snapshot, run, pause, stepOnce, reset }
 }
