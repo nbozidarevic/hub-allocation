@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import { Bruteforce, combinations, countConfigurations } from './bruteforce.ts'
+import { getTotalCost, parseDataset, type Dataset } from './data.ts'
+import ap10_2_1 from '../../public/data/ap.10.2.1.in?raw'
+import ap10_3_1 from '../../public/data/ap.10.3.1.in?raw'
+
+function tinyDataset(): Dataset {
+  return {
+    type: 'ap',
+    n: 3,
+    p: 1,
+    k: 1,
+    positions: null,
+    distances: [
+      new Float64Array([0, 10, 20]),
+      new Float64Array([10, 0, 30]),
+      new Float64Array([20, 30, 0]),
+    ],
+    amounts: [
+      new Float64Array([1, 1, 1]),
+      new Float64Array([1, 1, 1]),
+      new Float64Array([1, 1, 1]),
+    ],
+    collectionCost: 3,
+    transferCost: 0.75,
+    distributionCost: 2,
+  }
+}
+
+/** Independent re-scoring of a hub allocation, straight from the definition. */
+function rescore(d: Dataset, hubs: number[], allocations: number[][]): number {
+  const hubSet = new Set(hubs)
+  expect(hubs).toHaveLength(d.p)
+  expect(hubSet.size).toBe(d.p)
+  let total = 0
+  for (let i = 0; i < d.n; i++) {
+    expect(allocations[i]).toHaveLength(d.k)
+    for (const h of allocations[i]) {
+      expect(hubSet.has(h)).toBe(true)
+    }
+    for (let j = 0; j < d.n; j++) {
+      let best = Number.POSITIVE_INFINITY
+      for (const ha of allocations[i]) {
+        for (const hb of allocations[j]) {
+          best = Math.min(best, getTotalCost(d, i, ha, hb, j))
+        }
+      }
+      total += best
+    }
+  }
+  return total
+}
+
+describe('counting', () => {
+  it('computes binomial coefficients', () => {
+    expect(combinations(10, 2)).toBe(45)
+    expect(combinations(10, 5)).toBe(252)
+    expect(combinations(25, 5)).toBe(53130)
+    expect(combinations(5, 0)).toBe(1)
+  })
+
+  it('counts bruteforce configurations', () => {
+    // C(10,2) hub sets x C(2,1)^8 allocations.
+    expect(countConfigurations(10, 2, 1)).toBe(45 * 2 ** 8)
+    expect(countConfigurations(10, 3, 1)).toBe(120 * 3 ** 7)
+  })
+})
+
+describe('Bruteforce', () => {
+  it('finds the hand-computed optimum on the tiny dataset', () => {
+    const d = tinyDataset()
+    // Routing everything through hub 0 costs 450, through 1 costs 600,
+    // through 2 costs 750 — so the optimum is 450 with hub {0}.
+    const result = new Bruteforce(d).run()
+    expect(result.cost).toBeCloseTo(450, 9)
+    expect(result.hubs).toEqual([0])
+    expect(result.evaluated).toBe(countConfigurations(3, 1, 1))
+  })
+
+  it('matches the published optimum on ap.10.2.1', () => {
+    const d = parseDataset(ap10_2_1, 'ap')
+    const result = new Bruteforce(d).run()
+    expect(result.evaluated).toBe(countConfigurations(10, 2, 1))
+    expect(result.cost).toBeCloseTo(167493.06, 2)
+    expect(rescore(d, result.hubs, result.allocations)).toBeCloseTo(result.cost, 6)
+  })
+
+  it('matches the published optimum on ap.10.3.1', () => {
+    const d = parseDataset(ap10_3_1, 'ap')
+    const result = new Bruteforce(d).run()
+    expect(result.evaluated).toBe(countConfigurations(10, 3, 1))
+    expect(result.cost).toBeCloseTo(136008.13, 2)
+    expect(rescore(d, result.hubs, result.allocations)).toBeCloseTo(result.cost, 6)
+  }, 30000)
+
+  it('supports progress callbacks and abort', () => {
+    const d = parseDataset(ap10_2_1, 'ap')
+    let calls = 0
+    const controller = new AbortController()
+    let thrown: unknown = null
+    try {
+      new Bruteforce(d).run({
+        signal: controller.signal,
+        onProgress: () => {
+          calls++
+          controller.abort()
+        },
+      })
+    } catch (e) {
+      thrown = e
+    }
+    expect(thrown).toBeInstanceOf(DOMException)
+    expect((thrown as DOMException).name).toBe('AbortError')
+    expect(calls).toBe(1)
+  })
+})
