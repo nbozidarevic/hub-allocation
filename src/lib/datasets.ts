@@ -38,18 +38,30 @@ export const BUNDLED_DATASETS: BundledDataset[] = [
     k: 4,
     thesisBest: 111424.97,
   },
-  { id: 'cab.10.2.1', file: 'cab.10.2.1.in', type: 'cab', n: 10, p: 2, k: 1 },
-  { id: 'cab.10.3.1', file: 'cab.10.3.1.in', type: 'cab', n: 10, p: 3, k: 1 },
-  { id: 'cab.15.3.1', file: 'cab.15.3.1.in', type: 'cab', n: 15, p: 3, k: 1 },
   {
-    id: 'cab.25.5.2',
-    file: 'cab.25.5.2.in',
+    id: 'cab.10.2.1',
+    file: 'cab.10.2.1.in',
     type: 'cab',
-    n: 25,
-    p: 5,
-    k: 2,
-    thesisBest: 46553191.32,
+    n: 10,
+    p: 2,
+    k: 1,
+    optimum: 1358732222.09,
   },
+  {
+    id: 'cab.10.3.1',
+    file: 'cab.10.3.1.in',
+    type: 'cab',
+    n: 10,
+    p: 3,
+    k: 1,
+    optimum: 1060373173.72,
+  },
+  { id: 'cab.15.3.1', file: 'cab.15.3.1.in', type: 'cab', n: 15, p: 3, k: 1 },
+  // No reference for cab.25.5.2: the thesis table's 46.5M is ~100x below
+  // what the shipped file produces under the code's cost model (exact
+  // bruteforce on the smaller CAB files confirms the billion-scale), so
+  // those runs must have used differently-scaled data.
+  { id: 'cab.25.5.2', file: 'cab.25.5.2.in', type: 'cab', n: 25, p: 5, k: 2 },
 ]
 
 export function getBundled(id: string): BundledDataset {

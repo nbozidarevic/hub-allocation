@@ -23,6 +23,11 @@ describe('bundled datasets', () => {
 
   it('looks datasets up by id', () => {
     expect(getBundled('ap.10.2.1').optimum).toBe(167493.06)
+    expect(getBundled('cab.10.2.1').optimum).toBe(1358732222.09)
+    expect(getBundled('cab.10.3.1').optimum).toBe(1060373173.72)
+    // cab.25.5.2 deliberately has no reference (see the registry comment).
+    expect(getBundled('cab.25.5.2').optimum).toBeUndefined()
+    expect(getBundled('cab.25.5.2').thesisBest).toBeUndefined()
     expect(() => getBundled('nope')).toThrow()
   })
 
@@ -96,5 +101,6 @@ describe('formatting', () => {
     expect(formatCount(262440)).toBe('0.3M')
     expect(formatGap(167493.06, 167493.06)).toBe('optimal')
     expect(formatGap(139157.14, 135624.88)).toBe('+2.6%')
+    expect(formatGap(110002.77, 111424.97)).toBe('-1.3%')
   })
 })

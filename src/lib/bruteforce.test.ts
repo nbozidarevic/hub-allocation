@@ -3,6 +3,8 @@ import { Bruteforce, combinations, countConfigurations, hubCombinations } from '
 import { getTotalCost, parseDataset, type Dataset } from './data.ts'
 import ap10_2_1 from '../../public/data/ap.10.2.1.in?raw'
 import ap10_3_1 from '../../public/data/ap.10.3.1.in?raw'
+import cab10_2_1 from '../../public/data/cab.10.2.1.in?raw'
+import cab10_3_1 from '../../public/data/cab.10.3.1.in?raw'
 
 function tinyDataset(): Dataset {
   return {
@@ -167,6 +169,19 @@ describe('Bruteforce', () => {
     expect(seen[0][1]).toBe(countConfigurations(10, 2, 1))
     expect(seen[0][0]).toBeLessThan(seen[0][1])
   })
+
+  it('finds exact optima on the small CAB instances', () => {
+    // Ground truth for the demo's CAB reference values.
+    const d2 = parseDataset(cab10_2_1, 'cab')
+    const r2 = new Bruteforce(d2).run()
+    expect(r2.cost).toBeCloseTo(1358732222.09, 2)
+    expect(rescore(d2, r2.hubs, r2.allocations)).toBeCloseTo(r2.cost, 6)
+
+    const d3 = parseDataset(cab10_3_1, 'cab')
+    const r3 = new Bruteforce(d3).run()
+    expect(r3.cost).toBeCloseTo(1060373173.72, 2)
+    expect(rescore(d3, r3.hubs, r3.allocations)).toBeCloseTo(r3.cost, 6)
+  }, 30000)
 
   it('supports progress callbacks and abort', () => {
     const d = parseDataset(ap10_2_1, 'ap')

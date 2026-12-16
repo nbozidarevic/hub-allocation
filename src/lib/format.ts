@@ -20,11 +20,15 @@ export function formatCount(value: number): string {
   return value.toExponential(1)
 }
 
-/** Gap of `value` above `optimum` as a percent string, e.g. +2.6%. */
-export function formatGap(value: number, optimum: number): string {
-  const pct = ((value - optimum) / optimum) * 100
+/**
+ * Gap of `value` relative to a reference, e.g. +2.6%. A negative gap means
+ * the value beats the reference (possible against thesis bests, which —
+ * unlike proven optima — can be improved on).
+ */
+export function formatGap(value: number, reference: number): string {
+  const pct = ((value - reference) / reference) * 100
   if (Math.abs(pct) < 0.005) {
     return 'optimal'
   }
-  return `+${pct.toFixed(1)}%`
+  return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`
 }
