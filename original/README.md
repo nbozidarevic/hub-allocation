@@ -27,16 +27,17 @@ documents), as it was written back then.
 - `prototype/` — early March 2013 prototype (`main.cpp`,
   `bruteforce.cpp`) and `generate.c`, the AP data generator by
   Ernst & Krishnamoorthy used to derive smaller instances.
-- `docs/` — notable artifacts:
-  - `Diplomski rad.pdf` — the thesis (`Rad.docx` is its editable source).
-  - `Rezultati testiranja.pdf` — results table (GA vs known optima).
-  - `Zvanicni apstrakt.pdf` — the official abstract.
-  - `prezentacija.pdf` / `prezentacija.pptx` — the defense presentation.
+- `docs/` — notable artifacts (renamed to English, contents in Serbian):
+  - `thesis.pdf` — the thesis.
+  - `test-results.pdf` — results table (GA vs known optima).
+  - `abstract.pdf` — the official abstract.
+  - `presentation.pdf` — the defense presentation.
 
 Left out on purpose: compiled binaries (`a.out`, `build`, `run`),
 Xcode build products (`DerivedData/`, `*.xcodeproj`), per-user files
-(`.DS_Store`), and third-party papers from the `Naucni radovi` folder
-(see Literature in the thesis for references). Nothing needed to
+(`.DS_Store`), editable sources (`Rad.docx`, `prezentacija.pptx`),
+and third-party papers from the `Naucni radovi` folder (see
+Literature in the thesis for references). Nothing needed to
 rebuild was removed.
 
 ## How to build
@@ -91,5 +92,5 @@ across lines in some files), then:
   `distance amount`.
 
 Example (`ap.10.2.1.in`): 10 nodes, 2 hubs, 1 hub per non-hub node.
-Known optimum: 167493.06 (see `docs/Rezultati testiranja.pdf` for the
+Known optimum: 167493.06 (see `docs/test-results.pdf` for the
 full table of results vs optimal solutions).
