@@ -97,6 +97,35 @@ describe('Bruteforce', () => {
     expect(rescore(d, result.hubs, result.allocations)).toBeCloseTo(result.cost, 6)
   })
 
+  it('agrees with independent rescoring on a k=2 instance', () => {
+    const d: Dataset = {
+      type: 'ap',
+      n: 4,
+      p: 2,
+      k: 2,
+      positions: null,
+      distances: [
+        new Float64Array([0, 10, 20, 25]),
+        new Float64Array([10, 0, 15, 20]),
+        new Float64Array([20, 15, 0, 12]),
+        new Float64Array([25, 20, 12, 0]),
+      ],
+      amounts: [
+        new Float64Array([1, 2, 1, 3]),
+        new Float64Array([2, 1, 4, 1]),
+        new Float64Array([1, 4, 1, 2]),
+        new Float64Array([3, 1, 2, 1]),
+      ],
+      collectionCost: 3,
+      transferCost: 0.75,
+      distributionCost: 2,
+    }
+    const result = new Bruteforce(d).run()
+    expect(result.evaluated).toBe(countConfigurations(4, 2, 2))
+    // rescore() evaluates naively while the solver uses the factored path.
+    expect(rescore(d, result.hubs, result.allocations)).toBeCloseTo(result.cost, 9)
+  })
+
   it('matches the published optimum on ap.10.3.1', () => {
     const d = parseDataset(ap10_3_1, 'ap')
     const result = new Bruteforce(d).run()

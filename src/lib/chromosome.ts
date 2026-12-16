@@ -1,4 +1,5 @@
-import { getTotalCost, type Dataset } from './data.ts'
+import type { Dataset } from './data.ts'
+import { solutionCost } from './evaluate.ts'
 import { randInt, randomPermutation, type Rng } from './rng.ts'
 import type { CrossoverStrategy, DuplicatesStrategy } from './types.ts'
 
@@ -157,31 +158,16 @@ export class Chromosome {
   /**
    * Total transport cost: for every ordered node pair, the cheapest hub
    * path over its k x k hub combinations. Mirrors Chromosome::getCost,
-   * including memoization (now correctly invalidated by mutate()).
+   * including memoization (now correctly invalidated by mutate()); the
+   * summation itself uses the factored evaluator, which is mathematically
+   * identical and much faster for k > 1.
    */
   getCost(): number {
     if (this.cachedCost !== null) {
       return this.cachedCost
     }
-    const { n, k } = this.dataset
-    const { allocations } = this.decode()
-    let cost = 0
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        let best = Number.POSITIVE_INFINITY
-        for (let ia = 0; ia < k; ia++) {
-          for (let ja = 0; ja < k; ja++) {
-            const c = getTotalCost(this.dataset, i, allocations[i][ia], allocations[j][ja], j)
-            if (c < best) {
-              best = c
-            }
-          }
-        }
-        if (best !== Number.POSITIVE_INFINITY) {
-          cost += best
-        }
-      }
-    }
+    const { hubs, allocations } = this.decode()
+    const cost = solutionCost(this.dataset, hubs, allocations)
     this.cachedCost = cost
     return cost
   }

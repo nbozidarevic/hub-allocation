@@ -1,4 +1,5 @@
-import { getTotalCost, type Dataset } from './data.ts'
+import type { Dataset } from './data.ts'
+import { solutionCost } from './evaluate.ts'
 
 export interface BruteforceSolution {
   cost: number
@@ -186,25 +187,8 @@ export class Bruteforce {
   }
 
   private checkSolution(): void {
-    const { n, k } = this.dataset
-    const { allocations } = this.decode(this.current)
-    let price = 0
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < n; j++) {
-        let best = Number.POSITIVE_INFINITY
-        for (let ih = 0; ih < k; ih++) {
-          for (let jh = 0; jh < k; jh++) {
-            const c = getTotalCost(this.dataset, i, allocations[i][ih], allocations[j][jh], j)
-            if (c < best) {
-              best = c
-            }
-          }
-        }
-        if (best !== Number.POSITIVE_INFINITY) {
-          price += best
-        }
-      }
-    }
+    const { hubs, allocations } = this.decode(this.current)
+    const price = solutionCost(this.dataset, hubs, allocations)
     this.evaluated++
     if (this.evaluated % 4096 === 0) {
       this.onProgress?.(this.evaluated)
