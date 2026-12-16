@@ -77,3 +77,40 @@ across the "used/unused" boundary of a segment, which always changes
 the graph. See the thesis (`original/docs/`) for the full treatment —
 in Serbian, with results tables comparing against known optima from
 OR-Library.
+
+## Performance notes
+
+Cost evaluation dominates the runtime at `O(n²k²)` per chromosome, so
+the port evaluates it in factored form — `min` over `a` of
+`[C(i,a) + min` over `b` of `(T(a,b)+D(b,j))]` — which is mathematically
+identical and `O(nk(n+p))` instead (`src/lib/evaluate.ts`). Measured on
+Apple Silicon (Node 24):
+
+| Workload                               | Before                   | After |
+| -------------------------------------- | ------------------------ | ----- |
+| GA ap.10.2.1, 128×500 (k=1)            | 113ms                    | 116ms |
+| GA ap.25.5.1, 128×500 (k=1)            | 598ms                    | 606ms |
+| GA ap.100.10.4, 128×20 (k=4)           | 1817ms                   | 369ms |
+| Cost evals/s, ap.100.10.4              | 1,388                    | 6,956 |
+| Bruteforce ap.10.2.1 (11,520 configs)  | 15ms (C++ 2013: 50ms)    | —     |
+| Bruteforce ap.10.3.1 (262,440 configs) | 256ms (C++ 2013: 1060ms) | —     |
+
+As designed, `k = 1` keeps the original loop (there is nothing to
+factor); `k = 4` runs about 5x faster with results identical to ~1 ulp.
+Both solvers run in Web Workers, so the demo UI stays responsive.
+
+## Future work
+
+Ideas investigated but deliberately left out, in case someone picks
+them up:
+
+- **Island-model GA**: evolve sub-populations in parallel workers with
+  periodic migration. Natural fit for the worker architecture, but
+  migration topology and async coordination need real experiments.
+- **Memetic polish**: best-improvement local search (hub relocation +
+  reallocation moves) applied to the GA's best solution.
+- **Adaptive parameters**: decay the mutation rate as the run converges
+  instead of holding it fixed.
+- **Incremental evaluation**: recompute only the pairs affected by a
+  mutation/crossover instead of re-scoring whole chromosomes. Big
+  theoretical win, but it complicates the otherwise clean port.
