@@ -38,10 +38,22 @@ function App() {
       </header>
 
       <main>
-        <section className="card" aria-label="Dataset">
-          <h2>Dataset</h2>
-          <DatasetPicker selection={selection} onSelect={setSelection} />
-        </section>
+        <p className="intro">
+          Pick a dataset and tune the parameters, then start the evolution and watch the genetic
+          algorithm hunt for cheap hub networks. Small instances can be verified against the exact
+          optimum further down the page.
+        </p>
+
+        <div className="grid-2">
+          <section className="card" aria-label="Dataset">
+            <h2>Dataset</h2>
+            <DatasetPicker selection={selection} onSelect={setSelection} />
+          </section>
+          <section className="card" aria-label="Parameters">
+            <h2>Parameters</h2>
+            <ParamsForm params={params} seed={seed} onParams={setParams} onSeed={setSeed} />
+          </section>
+        </div>
 
         {loaded === null && <p className="muted">Loading dataset…</p>}
         {loaded?.ok === false && <p className="error">Could not load dataset: {loaded.error}</p>}
@@ -60,19 +72,13 @@ function App() {
               />
             </section>
 
-            <div className="grid-2">
-              <section className="card" aria-label="Parameters">
-                <h2>Parameters</h2>
-                <ParamsForm params={params} seed={seed} onParams={setParams} onSeed={setSeed} />
-              </section>
-              <section className="card" aria-label="Exact check">
-                <h2>Exact check</h2>
-                <BruteforcePanel
-                  dataset={loaded.dataset}
-                  gaBest={gaBest?.key === runKey ? gaBest.value : null}
-                />
-              </section>
-            </div>
+            <section className="card" aria-label="Exact check">
+              <h2>Exact check</h2>
+              <BruteforcePanel
+                dataset={loaded.dataset}
+                gaBest={gaBest?.key === runKey ? gaBest.value : null}
+              />
+            </section>
           </>
         )}
 

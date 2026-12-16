@@ -60,6 +60,10 @@ export function BruteforcePanel({ dataset, gaBest }: BruteforcePanelProps) {
 
   return (
     <div className="bruteforce">
+      <p>
+        Brute force enumerates every possible hub-and-allocation combination to find the true
+        minimum, so you can check how close the genetic algorithm got.
+      </p>
       <p className="muted">
         {formatCount(total)} configurations
         {!feasible && <> — too many to enumerate (limit {formatCount(MAX_BRUTEFORCE_CONFIGS)}).</>}

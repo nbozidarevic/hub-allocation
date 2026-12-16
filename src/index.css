@@ -87,6 +87,13 @@ body {
   padding-top: 0.35rem;
 }
 
+.intro {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  margin: 0 0 1.5rem;
+  max-width: 70ch;
+}
+
 .muted {
   color: var(--muted);
 }
