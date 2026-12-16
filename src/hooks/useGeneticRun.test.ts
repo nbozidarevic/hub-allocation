@@ -4,6 +4,7 @@ import { useGeneticRun } from './useGeneticRun.ts'
 import { generateRandomDataset } from '../lib/datasets.ts'
 import { mulberry32 } from '../lib/rng.ts'
 import type { GaParams } from '../lib/types.ts'
+import { LocalGaRunner } from '../workers/gaRunner.ts'
 
 function params(overrides: Partial<GaParams> = {}): GaParams {
   return {
@@ -19,35 +20,26 @@ function params(overrides: Partial<GaParams> = {}): GaParams {
 }
 
 const dataset = generateRandomDataset(mulberry32(4), { n: 8, p: 2, k: 1 })
+const local = () => new LocalGaRunner()
 
 describe('useGeneticRun', () => {
-  it('initializes to a ready snapshot', () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10))
-    expect(result.current.snapshot.status).toBe('ready')
+  it('initializes to a ready snapshot', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, false, local))
+    expect(result.current.snapshot.status).toBe('loading')
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('ready')
+    })
     expect(result.current.snapshot.generation).toBe(1)
     expect(result.current.snapshot.history).toHaveLength(1)
     expect(result.current.snapshot.best?.hubs).toHaveLength(2)
   })
 
-  it('starts running immediately with autostart', async () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, true))
-    expect(result.current.snapshot.status).toBe('running')
+  it('steps a single generation on demand', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, false, local))
     await waitFor(() => {
-      expect(result.current.snapshot.status).toBe('done')
+      expect(result.current.snapshot.status).toBe('ready')
     })
-  })
-
-  it('completes with automatic speed', async () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 'auto', true))
-    await waitFor(() => {
-      expect(result.current.snapshot.status).toBe('done')
-    })
-    expect(result.current.snapshot.generation).toBe(6)
-  })
-
-  it('steps a single generation on demand', () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10))
-    act(() => {
+    await act(async () => {
       result.current.stepOnce()
     })
     expect(result.current.snapshot.generation).toBe(2)
@@ -56,7 +48,10 @@ describe('useGeneticRun', () => {
   })
 
   it('runs to completion and restarts from run()', async () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10))
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, false, local))
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('ready')
+    })
     act(() => {
       result.current.run()
     })
@@ -77,7 +72,10 @@ describe('useGeneticRun', () => {
   })
 
   it('pauses and resets', async () => {
-    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 1))
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 1, false, local))
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('ready')
+    })
     act(() => {
       result.current.run()
     })
@@ -88,28 +86,50 @@ describe('useGeneticRun', () => {
     act(() => {
       result.current.reset()
     })
-    expect(result.current.snapshot.status).toBe('ready')
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('ready')
+    })
     expect(result.current.snapshot.generation).toBe(1)
   })
 
-  it('reports invalid parameters as an error snapshot', () => {
+  it('reports invalid parameters as an error snapshot', async () => {
     const { result } = renderHook(() =>
-      useGeneticRun(dataset, params({ populationSize: 3 }), 1, 10),
+      useGeneticRun(dataset, params({ populationSize: 3 }), 1, 10, false, local),
     )
-    expect(result.current.snapshot.status).toBe('error')
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('error')
+    })
     expect(result.current.snapshot.error).toMatch(/Population size/)
   })
 
-  it('uses different seeds on separate mounts', () => {
+  it('uses different seeds on separate mounts', async () => {
     // The engine is fixed per mount; callers remount (via `key`) to apply
     // a new configuration.
-    const first = renderHook(() => useGeneticRun(dataset, params(), 1, 10))
-    const second = renderHook(() => useGeneticRun(dataset, params(), 2, 10))
-    expect(first.result.current.snapshot.status).toBe('ready')
-    expect(second.result.current.snapshot.status).toBe('ready')
+    const first = renderHook(() => useGeneticRun(dataset, params(), 1, 10, false, local))
+    const second = renderHook(() => useGeneticRun(dataset, params(), 2, 10, false, local))
+    await waitFor(() => {
+      expect(first.result.current.snapshot.status).toBe('ready')
+      expect(second.result.current.snapshot.status).toBe('ready')
+    })
     // Different seed, different initial population (overwhelmingly likely).
     expect(second.result.current.snapshot.bestCost).not.toBe(first.result.current.snapshot.bestCost)
     first.unmount()
     second.unmount()
+  })
+
+  it('starts running immediately with autostart', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, true, local))
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('done')
+    })
+    expect(result.current.snapshot.generation).toBe(6)
+  })
+
+  it('completes with automatic speed', async () => {
+    const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 'auto', true, local))
+    await waitFor(() => {
+      expect(result.current.snapshot.status).toBe('done')
+    })
+    expect(result.current.snapshot.generation).toBe(6)
   })
 })

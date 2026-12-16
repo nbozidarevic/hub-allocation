@@ -21,6 +21,7 @@ export interface RunViewProps {
 type SpeedMode = RunSpeed
 
 const STATUS_LABEL: Record<string, string> = {
+  loading: 'Loading',
   ready: 'Ready',
   running: 'Running',
   paused: 'Paused',
@@ -141,6 +142,8 @@ export function RunView({
 
       {snapshot.status === 'error' ? (
         <p className="error">Could not start: {snapshot.error}</p>
+      ) : snapshot.status === 'loading' ? (
+        <p className="muted">Initializing…</p>
       ) : (
         <>
           <div className="stats">

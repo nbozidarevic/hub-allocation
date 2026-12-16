@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { Chromosome, type DecodedSolution } from '../lib/chromosome.ts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { DecodedSolution } from '../lib/chromosome.ts'
 import type { Dataset } from '../lib/data.ts'
-import { GeneticAlgorithm } from '../lib/genetic.ts'
-import { mulberry32 } from '../lib/rng.ts'
 import type { GaParams } from '../lib/types.ts'
+import { createGaRunner, type GaRunner, type GaSnapshot } from '../workers/gaRunner.ts'
 
-export type RunStatus = 'ready' | 'running' | 'paused' | 'done' | 'error'
+export type RunStatus = 'loading' | 'ready' | 'running' | 'paused' | 'done' | 'error'
+
+export type RunSpeed = 'auto' | number
 
 export interface RunSnapshot {
   status: RunStatus
@@ -18,46 +19,37 @@ export interface RunSnapshot {
   error: string | null
 }
 
-type Engine =
-  { ok: true; ga: GeneticAlgorithm } | { ok: false; error: string; maxGenerations: number }
-
-function createEngine(dataset: Dataset, params: GaParams, seed: number): Engine {
-  try {
-    const ga = new GeneticAlgorithm(dataset, params, mulberry32(seed))
-    ga.initialize()
-    return { ok: true, ga }
-  } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : `${e}`,
-      maxGenerations: params.maxGenerations,
-    }
+function loadingSnapshot(maxGenerations: number): RunSnapshot {
+  return {
+    status: 'loading',
+    generation: 0,
+    maxGenerations,
+    bestCost: Number.NaN,
+    best: null,
+    history: [],
+    elapsedMs: 0,
+    error: null,
   }
 }
 
-function snapshotFrom(engine: Engine, status: RunStatus, elapsedMs: number): RunSnapshot {
-  if (!engine.ok) {
-    return {
-      status: 'error',
-      generation: 0,
-      maxGenerations: engine.maxGenerations,
-      bestCost: Number.NaN,
-      best: null,
-      history: [],
-      elapsedMs,
-      error: engine.error,
-    }
-  }
-  const best: Chromosome = engine.ga.population[0]
+function snapshotFrom(snap: GaSnapshot, status: RunStatus): RunSnapshot {
   return {
     status,
-    generation: engine.ga.currentGeneration,
-    maxGenerations: engine.ga.params.maxGenerations,
-    bestCost: best.getCost(),
-    best: best.decode(),
-    history: [...engine.ga.bestHistory],
-    elapsedMs,
+    generation: snap.generation,
+    maxGenerations: snap.maxGenerations,
+    bestCost: snap.bestCost,
+    best: snap.best,
+    history: snap.history,
+    elapsedMs: snap.elapsedMs,
     error: null,
+  }
+}
+
+function errorSnapshot(maxGenerations: number, error: unknown): RunSnapshot {
+  return {
+    ...loadingSnapshot(maxGenerations),
+    status: 'error',
+    error: error instanceof Error ? error.message : `${error}`,
   }
 }
 
@@ -69,15 +61,11 @@ export interface GeneticRun {
   reset: () => void
 }
 
-export type RunSpeed = 'auto' | number
-
 /**
- * Runs a GeneticAlgorithm in animation-friendly chunks. A numeric speed runs
- * that many generations per timer tick; 'auto' measures milliseconds per
- * generation and targets ~120ms of evolution per tick so heavy instances
- * stay responsive without manual tuning. The engine is created once per
- * mount, so callers reset the run by remounting (via `key`) when the
- * dataset, parameters, or seed change.
+ * Runs a genetic algorithm through a GaRunner — a Web Worker in browsers, a
+ * local runner where Workers don't exist (tests). The runner is owned per
+ * mount: callers reset by remounting (via `key`) when the dataset,
+ * parameters, or seed change.
  */
 export function useGeneticRun(
   dataset: Dataset,
@@ -85,14 +73,42 @@ export function useGeneticRun(
   seed: number,
   speed: RunSpeed,
   autostart = false,
+  createRunner: () => GaRunner = createGaRunner,
 ): GeneticRun {
-  const [engine, setEngine] = useState<Engine>(() => createEngine(dataset, params, seed))
+  const [runner] = useState(createRunner)
   const [snapshot, setSnapshot] = useState<RunSnapshot>(() =>
-    snapshotFrom(engine, engine.ok && autostart ? 'running' : 'ready', 0),
+    loadingSnapshot(params.maxGenerations),
   )
-  const elapsedRef = useRef(0)
   const speedRef = useRef(10)
   const modeRef = useRef<RunSpeed>(speed)
+  const busyRef = useRef(false)
+  const pendingRunRef = useRef(false)
+  // Value-stable params: callers may rebuild the object every render.
+  const paramsKey = JSON.stringify(params)
+  const stableParams = useMemo(() => JSON.parse(paramsKey) as GaParams, [paramsKey])
+
+  // Mount: initialize the engine. Props are mount-fixed by contract (the
+  // caller remounts on change), so this runs once per mount in practice.
+  useEffect(() => {
+    let cancelled = false
+    runner
+      .init(dataset, stableParams, seed)
+      .then((snap) => {
+        if (cancelled) {
+          return
+        }
+        setSnapshot(snapshotFrom(snap, autostart || pendingRunRef.current ? 'running' : 'ready'))
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setSnapshot(errorSnapshot(stableParams.maxGenerations, e))
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [runner, dataset, stableParams, seed, autostart])
+
   useEffect(() => {
     modeRef.current = speed
     if (typeof speed === 'number') {
@@ -100,46 +116,66 @@ export function useGeneticRun(
     }
   }, [speed])
 
-  // Timer driver: active only while running.
+  useEffect(() => () => runner.terminate(), [runner])
+
+  // Timer driver: active only while running. Steps chain strictly in order.
   useEffect(() => {
-    if (snapshot.status !== 'running' || !engine.ok) {
+    if (snapshot.status !== 'running') {
       return
     }
-    const ga = engine.ga
     let timer: number | null = null
+    let cancelled = false
     const tick = () => {
       const t0 = performance.now()
-      let evolved = 0
-      for (; evolved < speedRef.current && !ga.stopped; evolved++) {
-        ga.step()
-      }
-      const dt = performance.now() - t0
-      if (modeRef.current === 'auto' && evolved > 0 && dt > 0) {
-        speedRef.current = Math.min(500, Math.max(1, Math.round((120 * evolved) / dt)))
-      }
-      elapsedRef.current += dt
-      setSnapshot(snapshotFrom(engine, ga.stopped ? 'done' : 'running', elapsedRef.current))
-      if (!ga.stopped) {
-        timer = window.setTimeout(tick, 30)
-      }
+      runner
+        .step(speedRef.current)
+        .then((snap) => {
+          if (cancelled) {
+            return
+          }
+          const dt = performance.now() - t0
+          if (modeRef.current === 'auto' && snap.evolved > 0 && dt > 0) {
+            speedRef.current = Math.min(500, Math.max(1, Math.round((120 * snap.evolved) / dt)))
+          }
+          setSnapshot(snapshotFrom(snap, snap.stopped ? 'done' : 'running'))
+          if (!snap.stopped) {
+            timer = window.setTimeout(tick, 30)
+          }
+        })
+        .catch((e: unknown) => {
+          if (!cancelled) {
+            setSnapshot((prev) => ({
+              ...prev,
+              status: 'error',
+              error: e instanceof Error ? e.message : `${e}`,
+            }))
+          }
+        })
     }
     timer = window.setTimeout(tick, 30)
     return () => {
+      cancelled = true
       if (timer !== null) {
         window.clearTimeout(timer)
       }
     }
-  }, [snapshot.status, engine])
+  }, [snapshot.status, runner])
 
   const run = () => {
-    if (!engine.ok) {
+    if (snapshot.status === 'done') {
+      busyRef.current = false
+      setSnapshot(loadingSnapshot(stableParams.maxGenerations))
+      runner
+        .init(dataset, stableParams, seed)
+        .then((snap) => setSnapshot(snapshotFrom(snap, 'running')))
+        .catch((e: unknown) => setSnapshot(errorSnapshot(stableParams.maxGenerations, e)))
       return
     }
-    if (engine.ga.stopped) {
-      const fresh = createEngine(dataset, params, seed)
-      setEngine(fresh)
-      elapsedRef.current = 0
-      setSnapshot(snapshotFrom(fresh, 'running', 0))
+    if (snapshot.status === 'loading') {
+      pendingRunRef.current = true
+      return
+    }
+    if (snapshot.status === 'error') {
       return
     }
     setSnapshot((prev) => ({ ...prev, status: 'running' }))
@@ -150,20 +186,37 @@ export function useGeneticRun(
   }
 
   const stepOnce = () => {
-    if (!engine.ok || engine.ga.stopped) {
+    if (snapshot.status !== 'ready' && snapshot.status !== 'paused') {
       return
     }
-    const t0 = performance.now()
-    engine.ga.step()
-    elapsedRef.current += performance.now() - t0
-    setSnapshot(snapshotFrom(engine, engine.ga.stopped ? 'done' : 'paused', elapsedRef.current))
+    if (busyRef.current) {
+      return
+    }
+    busyRef.current = true
+    runner
+      .step(1)
+      .then((snap) => {
+        busyRef.current = false
+        setSnapshot(snapshotFrom(snap, snap.stopped ? 'done' : 'paused'))
+      })
+      .catch((e: unknown) => {
+        busyRef.current = false
+        setSnapshot((prev) => ({
+          ...prev,
+          status: 'error',
+          error: e instanceof Error ? e.message : `${e}`,
+        }))
+      })
   }
 
   const reset = () => {
-    const fresh = createEngine(dataset, params, seed)
-    setEngine(fresh)
-    elapsedRef.current = 0
-    setSnapshot(snapshotFrom(fresh, 'ready', 0))
+    busyRef.current = false
+    pendingRunRef.current = false
+    setSnapshot(loadingSnapshot(stableParams.maxGenerations))
+    runner
+      .init(dataset, stableParams, seed)
+      .then((snap) => setSnapshot(snapshotFrom(snap, 'ready')))
+      .catch((e: unknown) => setSnapshot(errorSnapshot(stableParams.maxGenerations, e)))
   }
 
   return { snapshot, run, pause, stepOnce, reset }
