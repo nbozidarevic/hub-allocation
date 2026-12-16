@@ -46,13 +46,7 @@ export function RunView({
   const [speedMode, setSpeedMode] = useState<SpeedMode>('auto')
   const speed = speedMode
 
-  const { snapshot, run, pause, stepOnce, reset } = useGeneticRun(
-    dataset,
-    params,
-    seed,
-    speed,
-    true,
-  )
+  const { snapshot, run, pause, stepOnce, reset } = useGeneticRun(dataset, params, seed, speed)
   const positions = useMemo(() => layoutPositions(dataset), [dataset])
   const notifiedRef = useRef(false)
   useEffect(() => {
@@ -95,7 +89,11 @@ export function RunView({
               onClick={run}
               disabled={snapshot.status === 'error'}
             >
-              {snapshot.status === 'done' ? 'Run again' : 'Run'}
+              {snapshot.status === 'done'
+                ? 'Run again'
+                : snapshot.status === 'paused'
+                  ? 'Resume'
+                  : 'Start'}
             </button>
           )}
           <button

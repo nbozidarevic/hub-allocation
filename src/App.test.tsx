@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import ap10_2_1 from '../public/data/ap.10.2.1.in?raw'
@@ -24,6 +24,9 @@ describe('App', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId('hub-node')).toHaveLength(2)
     })
+
+    // The run waits for the user to start it.
+    fireEvent.click(screen.getByText('Start'))
 
     // The default run (thesis settings, seed 2013) reaches the known optimum.
     await waitFor(
