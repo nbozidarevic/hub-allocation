@@ -6,6 +6,7 @@ import { createGaRunner, type GaRunner, type GaSnapshot } from '../workers/gaRun
 
 export type RunStatus = 'loading' | 'ready' | 'running' | 'paused' | 'done' | 'error'
 
+/** 'auto' adapts to the hardware; a number means generations per second. */
 export type RunSpeed = 'auto' | number
 
 export interface RunSnapshot {
@@ -43,6 +44,14 @@ function snapshotFrom(snap: GaSnapshot, status: RunStatus): RunSnapshot {
     elapsedMs: snap.elapsedMs,
     error: null,
   }
+}
+
+/** Pacing for a fixed generations-per-second speed: about 10 UI updates per second. */
+function pace(perSecond: number): { batch: number; intervalMs: number } {
+  if (perSecond <= 10) {
+    return { batch: 1, intervalMs: Math.round(1000 / Math.max(1, perSecond)) }
+  }
+  return { batch: Math.round(perSecond / 10), intervalMs: 100 }
 }
 
 function errorSnapshot(maxGenerations: number, error: unknown): RunSnapshot {
@@ -125,10 +134,13 @@ export function useGeneticRun(
     }
     let timer: number | null = null
     let cancelled = false
+    const tickInterval = () => (modeRef.current === 'auto' ? 30 : pace(speedRef.current).intervalMs)
+    const tickBatch = () =>
+      modeRef.current === 'auto' ? speedRef.current : pace(speedRef.current).batch
     const tick = () => {
       const t0 = performance.now()
       runner
-        .step(speedRef.current)
+        .step(tickBatch())
         .then((snap) => {
           if (cancelled) {
             return
@@ -139,7 +151,7 @@ export function useGeneticRun(
           }
           setSnapshot(snapshotFrom(snap, snap.stopped ? 'done' : 'running'))
           if (!snap.stopped) {
-            timer = window.setTimeout(tick, 30)
+            timer = window.setTimeout(tick, tickInterval())
           }
         })
         .catch((e: unknown) => {
@@ -152,7 +164,7 @@ export function useGeneticRun(
           }
         })
     }
-    timer = window.setTimeout(tick, 30)
+    timer = window.setTimeout(tick, tickInterval())
     return () => {
       cancelled = true
       if (timer !== null) {

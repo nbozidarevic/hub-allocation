@@ -25,7 +25,10 @@ describe('App', () => {
       expect(screen.getAllByTestId('hub-node')).toHaveLength(2)
     })
 
-    // The run waits for the user to start it.
+    // The run waits for the user to start it; default speed is a watchable 10 gen/s.
+    expect(screen.getByLabelText('Speed')).toHaveValue('10')
+    // Run it at full speed for the test.
+    fireEvent.change(screen.getByLabelText('Speed'), { target: { value: 'auto' } })
     fireEvent.click(screen.getByText('Start'))
 
     // The default run (thesis settings, seed 2013) reaches the known optimum.

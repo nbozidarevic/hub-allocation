@@ -43,7 +43,7 @@ export function RunView({
   seed,
   onDone,
 }: RunViewProps) {
-  const [speedMode, setSpeedMode] = useState<SpeedMode>('auto')
+  const [speedMode, setSpeedMode] = useState<SpeedMode>(10)
   const speed = speedMode
 
   const { snapshot, run, pause, stepOnce, reset } = useGeneticRun(dataset, params, seed, speed)
@@ -116,10 +116,10 @@ export function RunView({
               }
             >
               <option value="auto">Auto</option>
-              <option value="1">1 gen/tick</option>
-              <option value="10">10 gen/tick</option>
-              <option value="50">50 gen/tick</option>
-              <option value="200">200 gen/tick</option>
+              <option value="1">1 gen/s</option>
+              <option value="10">10 gen/s</option>
+              <option value="50">50 gen/s</option>
+              <option value="200">200 gen/s</option>
             </select>
           </label>
         </div>

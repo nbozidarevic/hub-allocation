@@ -56,18 +56,24 @@ describe('useGeneticRun', () => {
       result.current.run()
     })
     expect(result.current.snapshot.status).toBe('running')
-    await waitFor(() => {
-      expect(result.current.snapshot.status).toBe('done')
-    })
+    await waitFor(
+      () => {
+        expect(result.current.snapshot.status).toBe('done')
+      },
+      { timeout: 5000 },
+    )
     expect(result.current.snapshot.generation).toBe(6)
     expect(result.current.snapshot.history).toHaveLength(6)
 
     act(() => {
       result.current.run()
     })
-    await waitFor(() => {
-      expect(result.current.snapshot.status).toBe('done')
-    })
+    await waitFor(
+      () => {
+        expect(result.current.snapshot.status).toBe('done')
+      },
+      { timeout: 5000 },
+    )
     expect(result.current.snapshot.generation).toBe(6)
   })
 
@@ -119,9 +125,12 @@ describe('useGeneticRun', () => {
 
   it('starts running immediately with autostart', async () => {
     const { result } = renderHook(() => useGeneticRun(dataset, params(), 1, 10, true, local))
-    await waitFor(() => {
-      expect(result.current.snapshot.status).toBe('done')
-    })
+    await waitFor(
+      () => {
+        expect(result.current.snapshot.status).toBe('done')
+      },
+      { timeout: 5000 },
+    )
     expect(result.current.snapshot.generation).toBe(6)
   })
 
