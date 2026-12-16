@@ -47,6 +47,22 @@ export function RunView({
   const speed = speedMode
 
   const { snapshot, run, pause, stepOnce, reset } = useGeneticRun(dataset, params, seed, speed)
+  // Nothing has evolved until the user starts or steps: keep stats, network,
+  // and chart in a null state instead of flashing the random initial draw.
+  const [started, setStarted] = useState(false)
+  const start = () => {
+    setStarted(true)
+    run()
+  }
+  const step = () => {
+    setStarted(true)
+    stepOnce()
+  }
+  const resetRun = () => {
+    setStarted(false)
+    reset()
+  }
+  const showData = started && snapshot.status !== 'loading'
   const positions = useMemo(() => layoutPositions(dataset), [dataset])
   const notifiedRef = useRef(false)
   useEffect(() => {
@@ -73,8 +89,10 @@ export function RunView({
           <h2>{title}</h2>
           <p className="muted">
             n={dataset.n} p={dataset.p} k={dataset.k} · {dataset.type.toUpperCase()} ·{' '}
-            {STATUS_LABEL[snapshot.status]} · generation {snapshot.generation}/
-            {snapshot.maxGenerations}
+            {STATUS_LABEL[snapshot.status]} ·{' '}
+            {showData
+              ? `generation ${snapshot.generation}/${snapshot.maxGenerations}`
+              : 'not started yet'}
           </p>
         </div>
         <div className="transport">
@@ -86,7 +104,7 @@ export function RunView({
             <button
               type="button"
               className="primary"
-              onClick={run}
+              onClick={start}
               disabled={snapshot.status === 'error'}
             >
               {snapshot.status === 'done'
@@ -98,13 +116,13 @@ export function RunView({
           )}
           <button
             type="button"
-            onClick={stepOnce}
+            onClick={step}
             disabled={snapshot.status === 'running' || snapshot.status === 'error'}
             title="Evolve one generation"
           >
             Step
           </button>
-          <button type="button" onClick={reset} title="Restart with the same seed">
+          <button type="button" onClick={resetRun} title="Restart with the same seed">
             Reset
           </button>
           <label className="speed">
@@ -127,7 +145,7 @@ export function RunView({
 
       <progress
         className="gen-progress"
-        value={snapshot.generation}
+        value={showData ? snapshot.generation : 0}
         max={Math.max(snapshot.maxGenerations, 1)}
       />
 
@@ -148,37 +166,45 @@ export function RunView({
             <div className="stat">
               <span className="stat-label">Best cost</span>
               <span className="stat-value" data-testid="best-cost">
-                {formatCost(snapshot.bestCost)}
+                {showData ? formatCost(snapshot.bestCost) : '—'}
               </span>
             </div>
             <div className="stat">
               <span className="stat-label">Hubs</span>
               <span className="stat-value hubs" data-testid="hubs">
-                {(snapshot.best?.hubs ?? []).join(', ')}
+                {showData ? (snapshot.best?.hubs ?? []).join(', ') : '—'}
               </span>
             </div>
             {reference !== undefined && (
               <div className="stat">
                 <span className="stat-label">Gap to {referenceLabel}</span>
                 <span className="stat-value" data-testid="gap">
-                  {formatGap(snapshot.bestCost, reference)} ({formatCost(reference)})
+                  {showData ? (
+                    <>
+                      {formatGap(snapshot.bestCost, reference)} ({formatCost(reference)})
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </span>
               </div>
             )}
             <div className="stat">
               <span className="stat-label">Evolved in</span>
-              <span className="stat-value">{(snapshot.elapsedMs / 1000).toFixed(2)}s</span>
+              <span className="stat-value">
+                {showData ? `${(snapshot.elapsedMs / 1000).toFixed(2)}s` : '—'}
+              </span>
             </div>
           </div>
 
-          {snapshot.best !== null && (
+          {showData && snapshot.best !== null && (
             <NetworkView
               positions={positions}
               hubs={snapshot.best.hubs}
               allocations={snapshot.best.allocations}
             />
           )}
-          <CostChart history={snapshot.history} optimum={optimum} />
+          <CostChart history={showData ? snapshot.history : []} optimum={optimum} />
         </>
       )}
     </div>
