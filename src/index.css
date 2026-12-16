@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1a1d23;
+  --muted: #68707d;
+  --border: #e3e6eb;
+  --panel: #f7f8fa;
+  --accent: #2563eb;
+  --hub: #dc2626;
+  --hub-soft: rgba(220, 38, 38, 0.14);
+  --node: #2563eb;
+  --node-soft: rgba(37, 99, 235, 0.12);
+  --edge: #9aa3b2;
+  --hub-edge: #dc2626;
+  --good: #15803d;
+  --button-bg: #1a1d23;
+  --button-fg: #ffffff;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101319;
+    --fg: #e8eaf0;
+    --muted: #9aa1ad;
+    --border: #262c36;
+    --panel: #171c25;
+    --accent: #6ea8ff;
+    --hub: #ff7a7a;
+    --hub-soft: rgba(255, 122, 122, 0.16);
+    --node: #6ea8ff;
+    --node-soft: rgba(110, 168, 255, 0.14);
+    --edge: #525c69;
+    --hub-edge: #ff7a7a;
+    --good: #4ade80;
+    --button-bg: #e8eaf0;
+    --button-fg: #101319;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.app-header p {
+  margin: 0.35rem 0 0;
+}
+
+.muted {
+  color: var(--muted);
+}
