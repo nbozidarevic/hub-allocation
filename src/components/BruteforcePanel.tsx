@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { Bruteforce, countConfigurations, type BruteforceResult } from '../lib/bruteforce.ts'
+import { useEffect, useState } from 'react'
+import { countConfigurations, type BruteforceResult } from '../lib/bruteforce.ts'
 import type { Dataset } from '../lib/data.ts'
 import { formatCost, formatCount } from '../lib/format.ts'
+import { createBruteforceRunner } from '../workers/bfRunner.ts'
 
 /** Largest search the demo will run (about a second of work). */
 export const MAX_BRUTEFORCE_CONFIGS = 1000000
@@ -20,21 +21,15 @@ type PanelState =
 
 /** Exact solver for small instances, with progress and cancel. */
 export function BruteforcePanel({ dataset, gaBest }: BruteforcePanelProps) {
+  const [runner] = useState(createBruteforceRunner)
   const [state, setState] = useState<PanelState>({ status: 'idle' })
-  const controllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    controllerRef.current?.abort()
-    controllerRef.current = null
+    runner.abort()
     setState({ status: 'idle' })
-  }, [dataset])
+  }, [dataset, runner])
 
-  useEffect(
-    () => () => {
-      controllerRef.current?.abort()
-    },
-    [],
-  )
+  useEffect(() => () => runner.terminate(), [runner])
 
   if (dataset === null) {
     return <p className="muted">Load a dataset to compare against the exact optimum.</p>
@@ -44,16 +39,11 @@ export function BruteforcePanel({ dataset, gaBest }: BruteforcePanelProps) {
   const feasible = total <= MAX_BRUTEFORCE_CONFIGS
 
   const run = async () => {
-    const controller = new AbortController()
-    controllerRef.current = controller
     setState({ status: 'running', evaluated: 0, total })
-    // Let the running state paint before the search starts.
-    await new Promise((resolve) => setTimeout(resolve, 0))
     try {
-      const result = await new Bruteforce(dataset).runChunked({
-        signal: controller.signal,
-        onProgress: (evaluated, t) => setState({ status: 'running', evaluated, total: t }),
-      })
+      const result = await runner.run(dataset, (evaluated, t) =>
+        setState({ status: 'running', evaluated, total: t }),
+      )
       setState({ status: 'done', result })
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
@@ -61,15 +51,11 @@ export function BruteforcePanel({ dataset, gaBest }: BruteforcePanelProps) {
       } else {
         setState({ status: 'error', message: e instanceof Error ? e.message : `${e}` })
       }
-    } finally {
-      if (controllerRef.current === controller) {
-        controllerRef.current = null
-      }
     }
   }
 
   const cancel = () => {
-    controllerRef.current?.abort()
+    runner.abort()
   }
 
   return (
