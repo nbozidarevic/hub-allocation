@@ -27,6 +27,7 @@ describe('App', () => {
     expect(screen.getByTestId('best-cost').textContent).toBe('—')
     expect(screen.getByTestId('hubs').textContent).toBe('—')
     expect(screen.queryAllByTestId('hub-node')).toHaveLength(0)
+    expect(screen.getAllByTestId('plain-node')).toHaveLength(10)
     expect(screen.getByText(/not started yet/)).toBeDefined()
 
     // The run waits for the user to start it; default speed is a watchable 10 gen/s.

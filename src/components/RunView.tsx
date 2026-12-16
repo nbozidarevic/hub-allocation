@@ -20,6 +20,8 @@ export interface RunViewProps {
 
 type SpeedMode = RunSpeed
 
+const EMPTY_NUMBERS: number[] = []
+
 const STATUS_LABEL: Record<string, string> = {
   loading: 'Loading',
   ready: 'Ready',
@@ -64,6 +66,11 @@ export function RunView({
   }
   const showData = started && snapshot.status !== 'loading'
   const positions = useMemo(() => layoutPositions(dataset), [dataset])
+  const emptyAllocations = useMemo(
+    () => Array.from({ length: dataset.n }, (): number[] => []),
+    [dataset.n],
+  )
+  const shownBest = showData ? snapshot.best : null
   const notifiedRef = useRef(false)
   useEffect(() => {
     if (snapshot.status === 'running') {
@@ -197,13 +204,11 @@ export function RunView({
             </div>
           </div>
 
-          {showData && snapshot.best !== null && (
-            <NetworkView
-              positions={positions}
-              hubs={snapshot.best.hubs}
-              allocations={snapshot.best.allocations}
-            />
-          )}
+          <NetworkView
+            positions={positions}
+            hubs={shownBest?.hubs ?? EMPTY_NUMBERS}
+            allocations={shownBest?.allocations ?? emptyAllocations}
+          />
           <CostChart history={showData ? snapshot.history : []} optimum={optimum} />
         </>
       )}

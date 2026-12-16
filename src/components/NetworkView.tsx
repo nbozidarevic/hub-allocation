@@ -76,8 +76,15 @@ export function NetworkView({ positions, hubs, allocations }: NetworkViewProps) 
     return hovered === a || hovered === b ? 1 : 0.12
   }
 
-  const label = (node: PlacedPoint): string =>
-    node.isHub ? `Hub ${node.index}` : `Node ${node.index} → ${allocations[node.index].join(', ')}`
+  const label = (node: PlacedPoint): string => {
+    if (node.isHub) {
+      return `Hub ${node.index}`
+    }
+    const targets = allocations[node.index]
+    return targets.length === 0
+      ? `Node ${node.index}`
+      : `Node ${node.index} → ${targets.join(', ')}`
+  }
 
   return (
     <svg

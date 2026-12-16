@@ -35,6 +35,20 @@ describe('NetworkView', () => {
     expect(container.querySelectorAll('[data-testid="spokes"] line')).toHaveLength(8)
   })
 
+  it('draws bare nodes with no hubs or edges', () => {
+    const dataset = parseDataset(ap10_2_1, 'ap')
+    const { container } = render(
+      <NetworkView
+        positions={layoutPositions(dataset)}
+        hubs={[]}
+        allocations={Array.from({ length: dataset.n }, () => [])}
+      />,
+    )
+    expect(screen.getAllByTestId('plain-node')).toHaveLength(10)
+    expect(screen.queryAllByTestId('hub-node')).toHaveLength(0)
+    expect(container.querySelectorAll('line')).toHaveLength(0)
+  })
+
   it('spotlights edges of the hovered node', () => {
     const { container } = setup()
     const plain = screen.getAllByTestId('plain-node')[0]
