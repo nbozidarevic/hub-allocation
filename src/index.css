@@ -185,6 +185,11 @@ textarea {
   max-width: 100%;
 }
 
+/* Breathing room between the native dropdown arrow and the right edge. */
+select {
+  padding-right: 1.9rem;
+}
+
 input[type='number'] {
   width: 100%;
   box-sizing: border-box;
