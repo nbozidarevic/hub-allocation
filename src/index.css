@@ -19,6 +19,7 @@
   --button-bg: #1a1d23;
   --button-fg: #ffffff;
   --input-bg: #ffffff;
+  --select-arrow: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2368707d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   font-family:
     system-ui,
     -apple-system,
@@ -47,6 +48,7 @@
     --button-bg: #e8eaf0;
     --button-fg: #101319;
     --input-bg: #101319;
+    --select-arrow: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa1ad' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 
@@ -185,9 +187,14 @@ textarea {
   max-width: 100%;
 }
 
-/* Breathing room between the native dropdown arrow and the right edge. */
+/* Custom dropdown arrow: the native one's spacing can't be controlled. */
 select {
-  padding-right: 1.9rem;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.65rem auto;
 }
 
 input[type='number'] {
