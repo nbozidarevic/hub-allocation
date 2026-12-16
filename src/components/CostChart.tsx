@@ -66,7 +66,7 @@ export function CostChart({ history, optimum }: CostChartProps) {
       <text x={PAD_LEFT} y={HEIGHT - 6} data-testid="gen-label">
         gen {history.length}
       </text>
-      <text x={PAD_LEFT} y={PAD_TOP + 2}>
+      <text x={WIDTH - PAD_RIGHT} y={PAD_TOP + 4} textAnchor="end" data-testid="current-value">
         {formatCost(history[history.length - 1])}
       </text>
     </svg>

@@ -146,7 +146,8 @@ body {
 }
 
 .field-row .field {
-  flex: 1 1 0;
+  flex: 1 1 120px;
+  min-width: 120px;
 }
 
 .field-action {
@@ -173,6 +174,8 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 0.4rem;
   padding: 0.4rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 input[type='number'] {
@@ -216,6 +219,11 @@ button.primary {
 .seed-row {
   display: flex;
   gap: 0.4rem;
+}
+
+.seed-row input {
+  min-width: 0;
+  flex: 1;
 }
 
 .custom-import {
@@ -387,4 +395,12 @@ progress {
 
 a {
   color: var(--accent);
+}
+
+/* Keep after the base .field-row rules so it wins at equal specificity. */
+@media (max-width: 800px) {
+  .field-row .field {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
 }
