@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Bruteforce, combinations, countConfigurations } from './bruteforce.ts'
+import { Bruteforce, combinations, countConfigurations, hubCombinations } from './bruteforce.ts'
 import { getTotalCost, parseDataset, type Dataset } from './data.ts'
 import ap10_2_1 from '../../public/data/ap.10.2.1.in?raw'
 import ap10_3_1 from '../../public/data/ap.10.3.1.in?raw'
@@ -64,6 +64,18 @@ describe('counting', () => {
     expect(countConfigurations(10, 2, 1)).toBe(45 * 2 ** 8)
     expect(countConfigurations(10, 3, 1)).toBe(120 * 3 ** 7)
   })
+
+  it('enumerates hub combinations in lexicographic order', () => {
+    expect([...hubCombinations(4, 2)]).toEqual([
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 2],
+      [1, 3],
+      [2, 3],
+    ])
+    expect([...hubCombinations(10, 3)]).toHaveLength(120)
+  })
 })
 
 describe('Bruteforce', () => {
@@ -92,6 +104,40 @@ describe('Bruteforce', () => {
     expect(result.cost).toBeCloseTo(136008.13, 2)
     expect(rescore(d, result.hubs, result.allocations)).toBeCloseTo(result.cost, 6)
   }, 30000)
+
+  it('runChunked matches run() exactly', async () => {
+    for (const text of [ap10_2_1, ap10_3_1]) {
+      const d = parseDataset(text, 'ap')
+      const sync = new Bruteforce(d).run()
+      const chunked = await new Bruteforce(d).runChunked()
+      expect(chunked.cost).toBe(sync.cost)
+      expect(chunked.evaluated).toBe(sync.evaluated)
+      expect(chunked.hubs).toEqual(sync.hubs)
+      expect(chunked.allocations).toEqual(sync.allocations)
+    }
+  })
+
+  it('runChunked reports progress and supports abort', async () => {
+    const d = parseDataset(ap10_2_1, 'ap')
+    const seen: Array<[number, number]> = []
+    const controller = new AbortController()
+    let thrown: unknown = null
+    try {
+      await new Bruteforce(d).runChunked({
+        signal: controller.signal,
+        onProgress: (evaluated, total) => {
+          seen.push([evaluated, total])
+          controller.abort()
+        },
+      })
+    } catch (e) {
+      thrown = e
+    }
+    expect(thrown).toBeInstanceOf(DOMException)
+    expect(seen).toHaveLength(1)
+    expect(seen[0][1]).toBe(countConfigurations(10, 2, 1))
+    expect(seen[0][0]).toBeLessThan(seen[0][1])
+  })
 
   it('supports progress callbacks and abort', () => {
     const d = parseDataset(ap10_2_1, 'ap')

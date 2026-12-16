@@ -37,6 +37,25 @@ export function countConfigurations(n: number, p: number, k: number): number {
   return combinations(n, p) * Math.pow(combinations(p, k), n - p)
 }
 
+/** Ascending hub combinations in lexicographic order (same order as chooseValue). */
+export function* hubCombinations(n: number, p: number): Generator<number[]> {
+  const combo = Array.from({ length: p }, (_, i) => i)
+  for (;;) {
+    yield [...combo]
+    let i = p - 1
+    while (i >= 0 && combo[i] === n - p + i) {
+      i--
+    }
+    if (i < 0) {
+      return
+    }
+    combo[i]++
+    for (let j = i + 1; j < p; j++) {
+      combo[j] = combo[j - 1] + 1
+    }
+  }
+}
+
 /**
  * Exhaustive search. Direct port of the C++ Bruteforce class: hub sets are
  * enumerated as increasing combinations, and each non-hub's k hubs as an
@@ -85,6 +104,42 @@ export class Bruteforce {
     }
   }
 
+  /**
+   * Same search as run(), but yields to the event loop after every hub
+   * combination so demos can show progress and cancel. Enumeration order
+   * and results are identical.
+   */
+  async runChunked(options?: {
+    onProgress?: (evaluated: number, total: number) => void
+    signal?: AbortSignal
+  }): Promise<BruteforceResult> {
+    const t0 = performance.now()
+    const { n, p, k } = this.dataset
+    this.onProgress = null
+    this.signal = options?.signal ?? null
+    this.bestCost = Number.POSITIVE_INFINITY
+    this.evaluated = 0
+    const total = countConfigurations(n, p, k)
+    for (const hubs of hubCombinations(n, p)) {
+      this.checkAborted()
+      for (let i = 0; i < p; i++) {
+        this.current[i] = hubs[i]
+        this.hubs[i] = hubs[i]
+      }
+      this.chooseAllocations(p)
+      options?.onProgress?.(this.evaluated, total)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    const { hubs, allocations } = this.decode(this.best)
+    return {
+      cost: this.bestCost,
+      hubs,
+      allocations,
+      evaluated: this.evaluated,
+      elapsedMs: performance.now() - t0,
+    }
+  }
+
   private checkAborted(): void {
     if (this.signal?.aborted === true) {
       throw new DOMException('Aborted', 'AbortError')
@@ -93,23 +148,27 @@ export class Bruteforce {
 
   private chooseValue(pos: number): void {
     this.checkAborted()
-    const { n, p, k } = this.dataset
-    if (pos === this.size) {
-      this.checkSolution()
-      return
-    }
-    if (pos < p) {
-      const prev = pos === 0 ? 0 : this.current[pos - 1] + 1
-      for (let i = prev; i < n - p + pos + 1; i++) {
-        this.current[pos] = i
-        this.chooseValue(pos + 1)
-      }
-      return
-    }
+    const { n, p } = this.dataset
     if (pos === p) {
       for (let i = 0; i < p; i++) {
         this.hubs[i] = this.current[i]
       }
+      this.chooseAllocations(p)
+      return
+    }
+    const prev = pos === 0 ? 0 : this.current[pos - 1] + 1
+    for (let i = prev; i < n - p + pos + 1; i++) {
+      this.current[pos] = i
+      this.chooseValue(pos + 1)
+    }
+  }
+
+  private chooseAllocations(pos: number): void {
+    this.checkAborted()
+    const { p, k } = this.dataset
+    if (pos === this.size) {
+      this.checkSolution()
+      return
     }
     const innerPos = pos - p
     const withinGroup = innerPos % k
@@ -122,7 +181,7 @@ export class Bruteforce {
         break
       }
       this.current[pos] = this.hubs[i]
-      this.chooseValue(pos + 1)
+      this.chooseAllocations(pos + 1)
     }
   }
 
