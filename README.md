@@ -49,6 +49,21 @@ npm run build    # production build into dist/
 
 Pushing to `main` runs the tests and deploys `dist/` to GitHub Pages.
 
+## Data sources & related work
+
+The AP (Australia Post) and CAB (Civil Aeronautics Board) instances come from
+Beasley's [OR-Library](http://people.brunel.ac.uk/~mastjjb/jeb/orlib/phubinfo.html)
+(thesis ref [13]). Upstream copies and neighboring solvers live on GitHub:
+
+- [andreas-ernst/Mathprog-ORlib](https://github.com/andreas-ernst/Mathprog-ORlib) —
+  AP + CAB datasets, `generate.c`, and optimal solutions, maintained by Ernst
+  himself (Ernst & Krishnamoorthy 1996, thesis ref [5]).
+- [diasssavio/UrApHMP](https://github.com/diasssavio/UrApHMP) — GRASP and ILS
+  heuristics for the same uncapacitated r-allocation (= k-allocation) problem,
+  with AP/CAB instances bundled.
+- [marijakatic/VNS_for_UMApHMP](https://github.com/marijakatic/VNS_for_UMApHMP) —
+  variable neighborhood search for the multiple-allocation sibling problem.
+
 ## Background
 
 The encoding is the interesting bit. A chromosome is an integer array

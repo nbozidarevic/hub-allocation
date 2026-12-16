@@ -15,6 +15,10 @@ describe('App', () => {
     )
     render(<App />)
     expect(screen.getByText('Hub Allocation')).toBeDefined()
+    expect(screen.getByText('OR-Library').getAttribute('href')).toContain('orlib/phubinfo')
+    expect(screen.getByText('Mathprog-ORlib').getAttribute('href')).toBe(
+      'https://github.com/andreas-ernst/Mathprog-ORlib',
+    )
 
     // Dataset loads and the network draws two hubs.
     await waitFor(() => {

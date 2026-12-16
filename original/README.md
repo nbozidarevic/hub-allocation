@@ -23,7 +23,10 @@ documents), as it was written back then.
 - `data/` — 91 test files in OR-Library AP/CAB formats, named
   `{ap|cab}.{n}.{p}.{k}.in` where `n` = nodes, `p` = hubs, `k` = hubs
   each non-hub connects to; plus `test.in` and the raw 200-node
-  `APdata200` file the AP instances were generated from.
+  `APdata200` file the AP instances were generated from. Upstream sources:
+  [OR-Library](http://people.brunel.ac.uk/~mastjjb/jeb/orlib/phubinfo.html)
+  and Ernst's [Mathprog-ORlib](https://github.com/andreas-ernst/Mathprog-ORlib)
+  mirror (AP/CAB data, `generate.c`, optimal solutions).
 - `prototype/` — early March 2013 prototype (`main.cpp`,
   `bruteforce.cpp`) and `generate.c`, the AP data generator by
   Ernst & Krishnamoorthy used to derive smaller instances.

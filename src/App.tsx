@@ -101,6 +101,14 @@ function App() {
             of worse ones, and parent pairing no longer overruns the survivors for odd population
             sizes.
           </p>
+          <p>
+            The AP and CAB instances come from Beasley&apos;s{' '}
+            <a href="http://people.brunel.ac.uk/~mastjjb/jeb/orlib/phubinfo.html">OR-Library</a>,
+            mirrored with optimal solutions at Ernst&apos;s{' '}
+            <a href="https://github.com/andreas-ernst/Mathprog-ORlib">Mathprog-ORlib</a>. For a
+            different take on the same problem see the GRASP/ILS solver at{' '}
+            <a href="https://github.com/diasssavio/UrApHMP">diasssavio/UrApHMP</a>.
+          </p>
         </section>
       </main>
 
