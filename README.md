@@ -6,8 +6,8 @@ TypeScript port of the original C++ implementation.
 
 - Play with the demo: https://nbozidarevic.github.io/hub-allocation/
   (enable Pages first: repo Settings → Pages → Source "GitHub Actions").
-- Write-up: blog post "Solving hub allocation problems with genetic
-  algorithms" (link coming).
+- Write-up: [Solving hub allocation problems with genetic
+  algorithms](https://www.bozidarevic.com/2026/12/hub-allocation-genetic-algorithms/).
 
 ## The problem (in 30 seconds)
 
